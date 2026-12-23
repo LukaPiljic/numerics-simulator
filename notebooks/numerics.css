@@ -1,0 +1,615 @@
+/* Numerics Explorer notebook theme (design: Numerics Explorer, direction A
+   "Docked bar"). Every notebook loads it with App(css_file="../numerics.css");
+   marimo inlines it into the WASM export; the only files it needs next to
+   the page are the fonts in public/fonts/ (see the @font-face rules).
+
+   Tokens are prefixed --nx- because marimo's own theme already uses names
+   such as --accent, --muted and --background. Light values are on :root,
+   dark values on .dark-theme: marimo puts it (with .dark) on <body> when its
+   theme is dark. The site's notebooks use marimo's "system" theme
+   (scripts/build_site.sh), so they follow prefers-color-scheme like the
+   landing page; the values are the landing page's tokens (web/style.css).
+   With that setting numprog.viz draws its figures transparent with a
+   mid-tone ink, readable on both cards. */
+
+/* The fonts are served with the page (public/fonts/, SIL Open Font License),
+   not from a font service. The same faces as web/fonts.css. */
+@font-face {
+  font-family: "Fraunces"; font-style: italic; font-weight: 400 700;
+  font-display: swap; src: url("public/fonts/fraunces-italic-latin-ext.woff2") format("woff2");
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
+    U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB,
+    U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Fraunces"; font-style: italic; font-weight: 400 700;
+  font-display: swap; src: url("public/fonts/fraunces-italic-latin.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212,
+    U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Fraunces"; font-style: normal; font-weight: 400 700;
+  font-display: swap; src: url("public/fonts/fraunces-latin-ext.woff2") format("woff2");
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
+    U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB,
+    U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Fraunces"; font-style: normal; font-weight: 400 700;
+  font-display: swap; src: url("public/fonts/fraunces-latin.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212,
+    U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Inter"; font-style: normal; font-weight: 400 600;
+  font-display: swap; src: url("public/fonts/inter-greek.woff2") format("woff2");
+  unicode-range:
+    U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+@font-face {
+  font-family: "Inter"; font-style: normal; font-weight: 400 600;
+  font-display: swap; src: url("public/fonts/inter-latin-ext.woff2") format("woff2");
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
+    U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB,
+    U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Inter"; font-style: normal; font-weight: 400 600;
+  font-display: swap; src: url("public/fonts/inter-latin.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212,
+    U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "JetBrains Mono"; font-style: normal; font-weight: 400 600;
+  font-display: swap; src: url("public/fonts/jetbrains-mono-greek.woff2") format("woff2");
+  unicode-range:
+    U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+@font-face {
+  font-family: "JetBrains Mono"; font-style: normal; font-weight: 400 600;
+  font-display: swap; src: url("public/fonts/jetbrains-mono-latin-ext.woff2") format("woff2");
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
+    U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB,
+    U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "JetBrains Mono"; font-style: normal; font-weight: 400 600;
+  font-display: swap; src: url("public/fonts/jetbrains-mono-latin.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212,
+    U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  --nx-bg: #faf9f6;
+  --nx-surface: #ffffff;
+  --nx-surface-2: #f2f0eb;
+  --nx-text: #17160f;
+  --nx-muted: #5d5b53;
+  --nx-line: #e5e2da;
+  --nx-accent: #2a78d6;
+  --nx-accent-soft: #e3eefb;
+  /* the accent as text (links): at least 4.5:1 on --nx-bg and --nx-surface */
+  --nx-accent-text: #1f64b8;
+  --nx-gray: #8a8985;
+  --nx-warn: #b7791f;
+  --nx-warn-soft: #fbf1df;
+  --nx-danger: #c2410c;
+  --nx-danger-soft: #fbe7dd;
+  --nx-success: #1b8a5a;
+  --nx-success-soft: #e1f3ea;
+
+  /* reading measure of running text: about 70 characters of Inter per line */
+  --nx-measure: 60ch;
+
+  --nx-space-2: 8px;
+  --nx-space-3: 12px;
+  --nx-space-4: 16px;
+  --nx-space-5: 24px;
+  --nx-space-6: 32px;
+  --nx-radius: 14px;
+  --nx-radius-control: 8px;
+  --nx-shadow: 0 1px 2px rgba(20, 18, 10, 0.04), 0 8px 24px rgba(20, 18, 10, 0.06);
+
+  --nx-font-serif: "Fraunces", Georgia, serif;
+  --nx-font-sans: "Inter", system-ui, sans-serif;
+  --nx-font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  /* marimo's own hooks */
+  --marimo-heading-font: var(--nx-font-serif);
+  --marimo-text-font: var(--nx-font-sans);
+  --marimo-monospace-font: var(--nx-font-mono);
+  --background: var(--nx-bg);
+  --foreground: var(--nx-text);
+}
+
+.dark-theme {
+  --nx-bg: #121210;
+  --nx-surface: #1a1a18;
+  --nx-surface-2: #22221f;
+  --nx-text: #f1f0eb;
+  --nx-muted: #a8a69d;
+  --nx-line: #2f2e2a;
+  --nx-accent: #4c95ea;
+  --nx-accent-soft: #1b2a3d;
+  --nx-accent-text: #6aa8f0;
+  --nx-gray: #8f8e88;
+  --nx-warn: #e0a84a;
+  --nx-warn-soft: #33281a;
+  --nx-danger: #f08a5d;
+  --nx-danger-soft: #3a2219;
+  --nx-success: #4cc38a;
+  --nx-success-soft: #17302a;
+  --nx-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.25);
+  --background: var(--nx-bg);
+  --foreground: var(--nx-text);
+}
+
+body {
+  background-color: var(--nx-bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- headings and prose ---------- */
+.markdown h1,
+.markdown h2,
+.markdown h3 {
+  font-family: var(--nx-font-serif);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  /* titles in the accent, pulled toward the text colour: they stand apart
+     from the prose without reading as links (deep blue light, soft blue dark) */
+  color: color-mix(in srgb, var(--nx-accent) 72%, var(--nx-text));
+}
+.markdown h1 { letter-spacing: -0.02em; }
+.markdown em { font-style: italic; }
+.markdown a { color: var(--nx-accent-text); }
+/* keyboard focus, as on the landing page */
+.markdown a:focus-visible,
+.nx-xcard a:focus-visible,
+.nx-xcard button:focus-visible {
+  outline: 2px solid var(--nx-accent);
+  outline-offset: 2px;
+  border-radius: var(--nx-radius-control);
+}
+
+/* ---------- reading rhythm ---------- */
+/* marimo renders mo.md as span.markdown (display: contents) whose children,
+   span.paragraph, ul, ol, h1-h3, table and marimo-tex (display math), sit
+   directly in the cell's .output (or in a vstack). Running text gets a
+   comfortable measure and a larger size; tables, experiment cards, figures
+   and controls keep the full width. Scoped to .output-area so that the
+   labels of sliders and dropdowns (also .markdown, inside shadow roots)
+   keep marimo's size. */
+.output-area .markdown > :is(.paragraph, p, ul, ol, blockquote, h1, h2, h3, h4) {
+  max-width: var(--nx-measure);
+}
+.output-area .markdown > :is(.paragraph, p, ul, ol, blockquote) {
+  font-size: 1rem;
+  line-height: 1.7;
+}
+.output-area .markdown > :is(.paragraph, p) {
+  margin-top: 0;
+  margin-bottom: 1.1em;
+}
+.output-area .markdown > :is(.paragraph, p):last-child { margin-bottom: 0; }
+/* display math sits in the text column, centred on it; KaTeX's own 1em
+   margins (inside marimo-tex's shadow root) are trimmed */
+.output-area .markdown > marimo-tex {
+  display: block;
+  max-width: var(--nx-measure);
+  margin: 0 0 0.6em;
+}
+:host(marimo-tex) .katex-display { margin: 0.4em 0; }
+/* on paper a figure takes at most a good third of the page */
+@media print {
+  :host(marimo-mime-renderer) img { max-width: 100%; max-height: 100mm; width: auto; height: auto; }
+}
+/* code is read literally: no == or != ligatures of JetBrains Mono */
+.markdown code { font-variant-ligatures: none; }
+/* lists: air between items, a muted marker */
+.output-area .markdown > :is(ul, ol) {
+  margin: 0 0 1.2em;
+  padding-left: 1.4em;
+}
+.output-area .markdown > :is(ul, ol):last-child { margin-bottom: 0; }
+.output-area .markdown li { margin: 0.45em 0; }
+.output-area .markdown li::marker { color: var(--nx-muted); }
+.output-area .markdown li > :is(ul, ol) { margin: 0.35em 0; }
+.output-area .markdown > table { margin: 0.4em 0 1.4em; }
+
+/* Sections: an h2 opens a new part of the chapter with space and a hairline
+   above it; h3 (one experiment) gets less. The chapter title (h1) is the
+   page heading and gets neither. */
+.output-area .markdown > h1 {
+  font-size: 2.25rem;
+  line-height: 1.15;
+  margin: 0.2em 0 0.6em;
+}
+.output-area .markdown > h2 {
+  font-size: 1.6rem;
+  line-height: 1.25;
+  margin: 2.6rem 0 0.9rem;
+  padding-top: 1.6rem;
+  border-top: 1px solid var(--nx-line);
+}
+.output-area .markdown > h3 {
+  font-size: 1.2rem;
+  line-height: 1.3;
+  margin: 1.8rem 0 0.6rem;
+}
+.output-area .markdown > :is(h2, h3) + :is(.paragraph, p, ul, ol) { margin-top: 0; }
+
+@media (max-width: 640px) {
+  .output-area .markdown > h1 { font-size: 1.85rem; }
+  .output-area .markdown > h2 { font-size: 1.4rem; margin-top: 2rem; padding-top: 1.2rem; }
+}
+
+/* Phone: a control is never wider than the screen. Its label and its list
+   live in a shadow root, which only this theme reaches; the rows of controls
+   wrap in chrome.html. */
+@media (max-width: 640px) {
+  .mo-label { flex-wrap: wrap; max-width: 100%; }
+  .mo-label select { min-width: 0; max-width: 100%; }
+}
+
+/* ---------- callouts (mo.callout) ---------- */
+/* marimo draws a callout as .admonition.<kind> inside the shadow root of
+   <marimo-callout-output>; the theme is adopted there, and the --nx-
+   tokens inherit from the page. kind="info" is the chapters' "Key idea"
+   (a one-line result, see docs/CONVENTIONS.md), the other kinds keep their
+   meaning in the theme's colours. */
+.output-area marimo-callout-output {
+  display: block;
+  max-width: var(--nx-measure);
+}
+.admonition {
+  --nx-callout: var(--nx-gray);
+  --nx-callout-soft: var(--nx-surface-2);
+  margin: 0.2rem 0 0.6rem;
+  padding: 14px 18px;
+  border: 1px solid var(--nx-line);
+  border-left: 4px solid var(--nx-callout);
+  border-radius: var(--nx-radius-control);
+  background: var(--nx-callout-soft);
+  color: var(--nx-text);
+  font-size: 1rem;
+  line-height: 1.6;
+  box-shadow: none;
+}
+.admonition.info { --nx-callout: var(--nx-accent); --nx-callout-soft: var(--nx-accent-soft); }
+.admonition.warn { --nx-callout: var(--nx-warn); --nx-callout-soft: var(--nx-warn-soft); }
+.admonition.danger { --nx-callout: var(--nx-danger); --nx-callout-soft: var(--nx-danger-soft); }
+.admonition.success { --nx-callout: var(--nx-success); --nx-callout-soft: var(--nx-success-soft); }
+.admonition .paragraph,
+.admonition p { margin: 0.4em 0; }
+.admonition .paragraph:first-child,
+.admonition p:first-child { margin-top: 0; }
+.admonition .paragraph:last-child,
+.admonition p:last-child { margin-bottom: 0; }
+.admonition strong { color: var(--nx-text); }
+
+/* ---------- collapsibles (mo.accordion, <details>) ---------- */
+/* Secondary material (derivations, implementation notes, asides) folds
+   away. mo.accordion lives in a shadow root too: the host is framed like a
+   quiet card from the page (full width: the code listings of section
+   "Implementation" need it), the items are styled inside with :host(). */
+.output-area marimo-accordion {
+  display: block;
+  margin: 0.3rem 0 0.6rem;
+  padding: 2px 18px;
+  border: 1px solid var(--nx-line);
+  border-radius: var(--nx-radius-control);
+  background: var(--nx-surface);
+}
+:host(marimo-accordion) [data-orientation="vertical"] { color: var(--nx-text); }
+:host(marimo-accordion) .border-b { border-color: var(--nx-line); }
+:host(marimo-accordion) .border-b:last-child { border-bottom-width: 0; }
+:host(marimo-accordion) button[data-state] {
+  font: 600 0.95rem/1.4 var(--nx-font-sans);
+  color: var(--nx-text);
+  padding: 12px 0;
+}
+:host(marimo-accordion) button[data-state]:hover { text-decoration: none; color: var(--nx-accent-text); }
+:host(marimo-accordion) button[data-state] svg { color: var(--nx-muted); }
+:host(marimo-accordion) [role="region"] { font-size: 1rem; line-height: 1.7; }
+:host(marimo-accordion) [role="region"] > div { padding-bottom: 14px; }
+/* the frame is as wide as the page (code listings need it), its text is not */
+:host(marimo-accordion) [role="region"] .markdown > :is(.paragraph, p, ul, ol, marimo-tex) {
+  display: block;
+  max-width: var(--nx-measure);
+}
+:host(marimo-accordion) [role="region"] .markdown > :is(.paragraph, p) { margin: 0 0 0.9em; }
+:host(marimo-accordion) [role="region"] .markdown > :last-child { margin-bottom: 0; }
+:host(marimo-accordion) button:focus-visible {
+  outline: 2px solid var(--nx-accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.output-area .markdown details {
+  max-width: var(--nx-measure);
+  margin: 0.4em 0 1.2em;
+  padding: 2px 18px;
+  border: 1px solid var(--nx-line);
+  border-radius: var(--nx-radius-control);
+  background: var(--nx-surface);
+}
+.output-area .markdown details > summary {
+  cursor: pointer;
+  padding: 12px 0;
+  font: 600 0.95rem/1.4 var(--nx-font-sans);
+  color: var(--nx-text);
+}
+.output-area .markdown details > summary::marker { color: var(--nx-muted); }
+.output-area .markdown details[open] > summary { border-bottom: 1px solid var(--nx-line); margin-bottom: 10px; }
+
+/* ---------- experiment card ---------- */
+/* One card per experiment: the control bar docked on top, the figure, and
+   "What to notice" as the tinted footer. Built by numprog.viz.experiment. */
+.nx-xcard {
+  background: var(--nx-surface);
+  border: 1px solid var(--nx-line);
+  border-radius: var(--nx-radius);
+  box-shadow: var(--nx-shadow);
+  margin: var(--nx-space-2) 0;
+}
+
+.nx-xbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nx-space-3) var(--nx-space-6);
+  padding: 14px var(--nx-space-5);
+  background: var(--nx-surface-2);
+  border-bottom: 1px solid var(--nx-line);
+  border-radius: var(--nx-radius) var(--nx-radius) 0 0;
+}
+.nx-ctl { min-width: 0; }
+
+.nx-readout {
+  margin-left: auto;
+  display: flex;
+  align-items: baseline;
+  gap: var(--nx-space-2);
+  white-space: nowrap;
+}
+.nx-readout-label {
+  font: 500 14px/1.2 var(--nx-font-sans);
+  color: var(--nx-muted);
+}
+.nx-readout-value {
+  font: 600 18px/1 var(--nx-font-mono);
+  color: var(--nx-text);
+}
+
+.nx-xfig {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nx-space-4);
+  padding: 22px var(--nx-space-5) var(--nx-space-5);
+}
+/* Wide parts (a table beside a figure) scroll on their own; .nx-xfig itself
+   must not be a scroll container, or the figure's nx-wipe would measure it
+   instead of the page. */
+.nx-xfig > div:not(.nx-wipe) { overflow-x: auto; }
+.nx-xfig img { max-width: 100%; height: auto; }
+
+.nx-notice {
+  background: var(--nx-accent-soft);
+  border-top: 1px solid var(--nx-line);
+  border-radius: 0 0 var(--nx-radius) var(--nx-radius);
+  padding: 20px var(--nx-space-5) 22px;
+  color: var(--nx-text);
+}
+.nx-notice-h {
+  font: 600 11.5px/1 var(--nx-font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+.nx-notice .markdown p:first-child { margin-top: 0; }
+.nx-notice .markdown p:last-child { margin-bottom: 0; }
+
+/* Phone: the bar stacks into full-width controls and stays at the top of
+   the card while the figure scrolls underneath. */
+@media (max-width: 640px) {
+  .nx-xbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--nx-space-3);
+    padding: var(--nx-space-4);
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
+  .nx-readout { margin-left: 0; }
+  .nx-xfig { padding: var(--nx-space-4); }
+  .nx-notice { padding: var(--nx-space-4); }
+}
+
+/* ---------- motion ---------- */
+/* The motion layer of the design system (also web/motion.css for the landing
+   page). Keep the block between the markers verbatim and identical in both
+   files (tests/test_chapters.py checks it); the marimo mapping follows it. */
+/* ---- motion: begin (verbatim copy of the design export bundle.css) ---- */
+/* Numerics Explorer — motion layer. Pure CSS: no script needed in the chapters.
+   Content is never hidden by default: every hiding keyframe lives inside
+   prefers-reduced-motion: no-preference AND @supports (animation-timeline: view()). */
+
+@keyframes nx-rise  { from { opacity: 0; transform: translateY(16px); } }
+@keyframes nx-fade  { from { opacity: 0; } }
+@keyframes nx-pop   { from { opacity: 0; transform: scale(.55); } }
+@keyframes nx-wipe  { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes nx-draw  { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes nx-grow  { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+/* stagger index for up to 12 siblings */
+.nx-stagger > :nth-child(2)  { --nx-i: 1; }  .nx-stagger > :nth-child(3)  { --nx-i: 2; }
+.nx-stagger > :nth-child(4)  { --nx-i: 3; }  .nx-stagger > :nth-child(5)  { --nx-i: 4; }
+.nx-stagger > :nth-child(6)  { --nx-i: 5; }  .nx-stagger > :nth-child(7)  { --nx-i: 6; }
+.nx-stagger > :nth-child(8)  { --nx-i: 7; }  .nx-stagger > :nth-child(9)  { --nx-i: 8; }
+.nx-stagger > :nth-child(10) { --nx-i: 9; }  .nx-stagger > :nth-child(11) { --nx-i: 10; }
+.nx-stagger > :nth-child(12) { --nx-i: 11; }
+
+.nx-progress { height: 2px; background: var(--accent); transform-origin: 0 50%; }
+.nx-graph-path { stroke-dasharray: 1; }
+
+@media (prefers-reduced-motion: no-preference) {
+
+  /* ---- scroll-driven: chapters and landing ---------------------------------- */
+  @supports (animation-timeline: view()) {
+    /* a block rises into place over the first part of its entry */
+    .nx-reveal {
+      animation: nx-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 60%;
+    }
+    /* a callout ("What to notice") fades in a little later than the card above it */
+    .nx-reveal-fade {
+      animation: nx-fade linear both;
+      animation-timeline: view();
+      animation-range: entry 20% entry 90%;
+    }
+    /* a static figure is "plotted" left to right while it scrolls up the screen */
+    .nx-wipe {
+      animation: nx-wipe linear both;
+      animation-timeline: view();
+      animation-range: entry 10% cover 35%;
+    }
+    /* list items and card rows: each item a step later than the one before */
+    .nx-stagger > * {
+      animation: nx-rise linear both;
+      animation-timeline: view();
+      animation-range: entry calc(var(--nx-i, 0) * 8%) entry calc(50% + var(--nx-i, 0) * 8%);
+    }
+    /* reading progress: a 2px accent line that fills as the page scrolls */
+    .nx-progress {
+      animation: nx-grow linear both;
+      animation-timeline: scroll();
+    }
+    /* a diagram that builds step by step as it crosses the screen.
+       Container: .nx-graph. Each step: .nx-graph-step with --nx-k: 0, 1, 2 … */
+    .nx-graph { view-timeline-name: --nx-graph; }
+    .nx-graph-step {
+      animation: nx-pop linear both;
+      animation-timeline: --nx-graph;
+      animation-range: cover calc(18% + var(--nx-k, 0) * 4%) cover calc(22% + var(--nx-k, 0) * 4%);
+      transform-box: fill-box; transform-origin: center;
+    }
+    .nx-graph-step.nx-graph-path { animation-name: nx-draw; }
+  }
+
+  /* ---- time-based, on load: landing hero only -------------------------------- */
+  .nx-intro {
+    animation: nx-rise 640ms cubic-bezier(.2, .7, .2, 1) both;
+    animation-delay: calc(var(--nx-i, 0) * 90ms);
+  }
+  .nx-draw-in {
+    stroke-dasharray: 1;
+    animation: nx-draw 1400ms cubic-bezier(.4, 0, .2, 1) 500ms both;
+  }
+  .nx-pop-in {
+    animation: nx-pop 360ms cubic-bezier(.2, .7, .2, 1) both;
+    animation-delay: calc(1500ms + var(--nx-i, 0) * 70ms);
+    transform-box: fill-box; transform-origin: center;
+  }
+}
+/* ---- motion: end ---- */
+
+/* marimo mapping of the motion layer. marimo already defines --accent, so
+   the progress line takes the theme's accent. */
+.nx-progress { --accent: var(--nx-accent); }
+
+/* Section (h2) and experiment (h3) headings written in markdown rise like
+   .nx-reveal, and the takeaway and connection lists (the list right after
+   an h2) stagger like .nx-stagger, without markup in the notebooks.
+   Paragraphs, display math, code and controls never move.
+
+   view() measures the nearest scroll container, and marimo makes every
+   cell's .output-area one: overflow: auto everywhere, and in edit mode
+   (.marimo-cell.interactive) also max-height: 610px. The DOM is
+   .marimo-cell .output-area > .output > (section.nx-xcard | .markdown)
+   (checked in a marimo export html; the rule below outranks marimo's
+   .marimo-cell.interactive .output-area, so edit mode is covered). So the
+   output area of an experiment card always becomes overflow: visible with
+   no height cap (the card is never cut off, and its .nx-reveal is driven by
+   the page's own scroller, #App), and, only where scroll timelines exist,
+   so does that of a markdown cell with a heading. Cells with display math
+   (a marimo-tex directly in the markdown) keep marimo's overflow, so a wide
+   formula still scrolls; their headings stay still. */
+.marimo-cell .output-area:has(> .output > .nx-xcard) {
+  overflow: visible;
+  max-height: none;
+}
+.markdown > h2 + :is(ol, ul) > :nth-child(2)  { --nx-i: 1; }
+.markdown > h2 + :is(ol, ul) > :nth-child(3)  { --nx-i: 2; }
+.markdown > h2 + :is(ol, ul) > :nth-child(4)  { --nx-i: 3; }
+.markdown > h2 + :is(ol, ul) > :nth-child(5)  { --nx-i: 4; }
+.markdown > h2 + :is(ol, ul) > :nth-child(6)  { --nx-i: 5; }
+.markdown > h2 + :is(ol, ul) > :nth-child(7)  { --nx-i: 6; }
+.markdown > h2 + :is(ol, ul) > :nth-child(8)  { --nx-i: 7; }
+.markdown > h2 + :is(ol, ul) > :nth-child(9)  { --nx-i: 8; }
+.markdown > h2 + :is(ol, ul) > :nth-child(10) { --nx-i: 9; }
+.markdown > h2 + :is(ol, ul) > :nth-child(11) { --nx-i: 10; }
+.markdown > h2 + :is(ol, ul) > :nth-child(12) { --nx-i: 11; }
+
+/* Reading progress. A chapter page has no top bar and the document does not
+   scroll: marimo's #App does. A cell's output cannot stay at the top of it,
+   so the line is a sticky pseudo-element of #App, styled like .nx-progress
+   and driven by #App's scroll timeline. */
+#App::before {
+  content: "";
+  display: block;
+  flex: none;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  height: 2px;
+  background: var(--nx-accent);
+  transform-origin: 0 50%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .output-area:has(> .output > .markdown > :is(h2, h3)):not(:has(.markdown > marimo-tex)) {
+      overflow: visible;
+      max-height: none;
+    }
+    .output-area:not(:has(.markdown > marimo-tex)) > .output > .markdown > :is(h2, h3) {
+      animation: nx-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 60%;
+    }
+    .output-area:not(:has(.markdown > marimo-tex)) > .output > .markdown > h2 + :is(ol, ul) > * {
+      animation: nx-rise linear both;
+      animation-timeline: view();
+      animation-range: entry calc(var(--nx-i, 0) * 8%) entry calc(50% + var(--nx-i, 0) * 8%);
+    }
+    #App { scroll-timeline: --nx-page block; }
+    #App::before {
+      animation: nx-grow linear both;
+      animation-timeline: --nx-page;
+    }
+  }
+}
+
+/* Without scroll timelines, or with reduced motion, the line would sit
+   full-width and still: hide it (also web/style.css). */
+@media (prefers-reduced-motion: reduce) {
+  .nx-progress, #App::before { display: none; }
+}
+@supports not ((animation-timeline: scroll()) and (animation-timeline: view())) {
+  .nx-progress, #App::before { display: none; }
+}

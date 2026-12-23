@@ -1,0 +1,207 @@
+{
+  "cards": {
+    "09_heat_equation": {
+      "image": "capstone_heat.png",
+      "alt": "The heat equation capstone: a hot plate cooling down, explicit Euler blowing up just above its stability limit while implicit Euler stays smooth, and the iterations per implicit step: CG grows with the grid, multigrid stays flat",
+      "heading": "The heat equation, start to finish",
+      "blurb": "A hot plate cools down. The method of lines turns the PDE into a stiff ODE system whose stiffness comes from the Laplacian's eigenvalues; explicit Euler blows up beyond h²/4, implicit Euler hands every step to a linear solver, and dense LU, CG, preconditioned CG and a new 2D multigrid race to the finish, explained on the roofline.",
+      "question": "Why does a slightly larger time step blow up?",
+      "tags": [
+        "method of lines",
+        "stiffness",
+        "implicit Euler",
+        "2D multigrid",
+        "MG-preconditioned CG",
+        "roofline"
+      ]
+    },
+    "11_space_filling_curves": {
+      "image": "ch11_partitioning.png",
+      "alt": "Left: an adaptive quadtree around a circular front, coloured by the 8 processes it is cut into along the Hilbert curve. Right: edge cut against processes for strips, the Hilbert and Morton curves and spectral bisection",
+      "heading": "Space-filling curves, trees and partitioning",
+      "blurb": "Curves as grammars with O(level) index maps, why Hilbert's pieces are compact and Morton's are not, an adaptive quadtree around a moving front cut into equal pieces by one prefix sum, and an honest race against coordinate and spectral bisection.",
+      "question": "How do you cut a mesh into equal, compact pieces?",
+      "tags": [
+        "Hilbert curve",
+        "Morton order",
+        "quadtree",
+        "load balance",
+        "edge cut",
+        "spectral bisection"
+      ]
+    },
+    "12_particles": {
+      "image": "ch12_particles.png",
+      "alt": "Left: energy error over time, Störmer-Verlet bounded, RK4 drifting. Right: Barnes-Hut force error against work for several opening angles",
+      "heading": "Particles: molecular dynamics and N-body",
+      "blurb": "N particles, N² pairs: the algorithm is getting rid of most of them. Linked cells and Verlet lists for Lennard-Jones atoms, a Barnes-Hut tree for gravity, and why molecular dynamics uses Störmer-Verlet instead of RK4.",
+      "question": "Must every particle look at every other one?",
+      "tags": [
+        "Lennard-Jones",
+        "linked cells",
+        "Verlet lists",
+        "Barnes-Hut",
+        "symplectic",
+        "thermostat"
+      ]
+    },
+    "13_modelling": {
+      "image": "ch13_modelling.png",
+      "alt": "Left: space-time diagram of a traffic automaton with red jam stripes moving backwards. Middle: flux against density. Right: queue length against utilisation, simulation on the theory curve",
+      "heading": "Modelling and simulation",
+      "blurb": "A model is a set of assumptions you can test. Predators and prey, epidemics and their equilibria, a PID controller, traffic as a cellular automaton and as a PDE, queues by discrete-event simulation, and decisions under uncertainty.",
+      "question": "How do traffic, epidemics and queues become equations?",
+      "tags": [
+        "Lotka–Volterra",
+        "stability",
+        "PID control",
+        "cellular automaton",
+        "M/M/1",
+        "minimax regret"
+      ]
+    },
+    "14_time_integration": {
+      "image": "ch14_time_integration.png",
+      "alt": "Left: boundary loci of BDF1, 2, 4 and 6. Right: a stiff transient where the trapezoid rule oscillates and Radau IIA damps at once",
+      "heading": "Time integration II: stiff, split, exponential, parallel",
+      "blurb": "Multistep methods as coefficient data with computed orders and stability regions, Dahlquist's barriers, Gauss and Radau IIA, L-stability, splitting, IMEX and exponential integrators on a reaction–diffusion problem, dispersion of stencils, and Parareal.",
+      "question": "Which methods take large steps and stay stable?",
+      "tags": [
+        "BDF",
+        "root condition",
+        "Radau IIA",
+        "L-stability",
+        "Strang splitting",
+        "ETD",
+        "Parareal"
+      ]
+    },
+    "15_finite_volumes": {
+      "image": "ch15_finite_volumes.png",
+      "alt": "Left: a square wave and a Gaussian after one revolution with upwind, Lax-Wendroff and a limited MUSCL scheme. Right: space-time diagram of a traffic queue growing backwards",
+      "heading": "Conservation laws and finite volumes",
+      "blurb": "Fluxes at cell faces conserve mass exactly; the modified equation explains smearing and wiggles; the CFL condition; Godunov's theorem and limiters; shocks, rarefactions and an entropy-violating scheme for Burgers' equation; traffic jams that travel backwards.",
+      "question": "How do you move a shock without smearing it?",
+      "tags": [
+        "upwind",
+        "Lax–Wendroff",
+        "MUSCL",
+        "CFL",
+        "Riemann problem",
+        "traffic flow"
+      ]
+    },
+    "16_finite_elements": {
+      "image": "ch16_finite_elements.png",
+      "alt": "Left: an L-shaped domain with a mesh that becomes very fine towards the re-entrant corner, coloured by the solution. Right: H1 error against unknowns, uniform refinement with slope minus one third, adaptive refinement with slope minus one half",
+      "heading": "Finite elements",
+      "blurb": "The weak form and Galerkin's method with hat functions: the finite difference matrix in disguise in 1D, element matrices and the cotangent formula on triangles, assembly into a sparse matrix, Céa's lemma and the two convergence slopes, and an adaptive loop that finds a corner singularity by itself.",
+      "question": "What if the domain is not a square?",
+      "tags": [
+        "weak form",
+        "P1 elements",
+        "assembly",
+        "CSR",
+        "Céa's lemma",
+        "error estimator",
+        "adaptive refinement"
+      ]
+    },
+    "17_flow": {
+      "image": "ch17_flow.png",
+      "alt": "Left: streamlines of the lid-driven cavity at Reynolds number 1000 with corner eddies. Second: centre-line velocity of the projection method and of lattice Boltzmann next to the Ghia table. Third: vorticity of decaying two-dimensional turbulence. Right: its energy spectrum following a k to the minus 3 line",
+      "heading": "Incompressible flow and turbulence",
+      "blurb": "Pressure as a Lagrange multiplier: Chorin's projection on a staggered grid turns every time step into a Poisson solve, the lid-driven cavity is checked against the classical Ghia table, a lattice Boltzmann solver reaches the same flow from particles without any Poisson solve, and a pseudo-spectral solver lets 2D turbulence decay with its k⁻³ enstrophy cascade.",
+      "question": "How do you compute a flow that cannot be compressed?",
+      "tags": [
+        "MAC grid",
+        "projection method",
+        "multigrid",
+        "lid-driven cavity",
+        "2/3 dealiasing",
+        "energy spectrum",
+        "Smagorinsky",
+        "lattice Boltzmann"
+      ]
+    },
+    "18_sparse_hpc_linalg": {
+      "image": "ch18_sparse_hpc.png",
+      "alt": "Left: iterations against unknowns for CG, ILU, two-level Schwarz and AMG, AMG almost flat. Right: residual against matrix-vector products for CG and s-step CG, the monomial basis lagging and the Chebyshev basis matching CG",
+      "heading": "Sparse and HPC linear algebra",
+      "blurb": "Why SpMV runs at memory speed, how an ordering turns a dense factor into a sparse one, preconditioners from incomplete LU to algebraic multigrid, Krylov methods that synchronise less (pipelined and s-step CG) with a scaling model, and mixed-precision refinement.",
+      "question": "Why does memory, not arithmetic, limit a sparse solver?",
+      "tags": [
+        "CSR / ELL",
+        "nested dissection",
+        "ILU",
+        "Schwarz",
+        "AMG",
+        "pipelined CG",
+        "s-step CG",
+        "mixed precision"
+      ]
+    },
+    "19_parallel_algorithms": {
+      "image": "ch19_parallel.png",
+      "alt": "Left: time of three allreduce algorithms against message size, recursive doubling fastest for short messages and the ring for long ones, simulated runs on the formula lines. Right: strong scaling of Jacobi and CG in the simulator, CG flattening at about 8",
+      "heading": "Parallel algorithms and performance models",
+      "blurb": "Message passing in a deterministic simulator that runs in the browser: synchronous sends and deadlocks, collectives whose simulated times match their α–β formulas, halo exchange that hides behind computation, and CG losing to its own dot products.",
+      "question": "Why do more processors stop helping?",
+      "tags": [
+        "Amdahl",
+        "α–β model",
+        "allreduce",
+        "halo exchange",
+        "parallel CG",
+        "prefix sums",
+        "dependence analysis"
+      ]
+    },
+    "20_shared_memory": {
+      "image": "ch20_shared_memory.png",
+      "alt": "Left: invalidations against the distance between two counters, high below 64 bytes and zero above. Right: work-stealing speedup against processors with Brent's bound",
+      "heading": "Shared memory and GPUs: races, schedules, SIMT",
+      "blurb": "A data race is an interleaving you did not think of. Every schedule of a racy increment, Peterson's lock checked exhaustively, cache coherence that makes independent writes collide, and work stealing against Brent's bound.",
+      "question": "How can two correct threads give a wrong result?",
+      "tags": [
+        "data races",
+        "model checking",
+        "MESI",
+        "false sharing",
+        "spin locks",
+        "work stealing"
+      ]
+    },
+    "30_dg_spectral": {
+      "image": "ch30_dg_spectral.png",
+      "alt": "Left: a Burgers shock computed with quadratic discontinuous Galerkin elements, oscillating without a limiter and monotone with the minmod limiter, with jumps between the elements. Right: error against n for a Poisson problem, Chebyshev collocation reaching machine precision near n = 20 while finite differences fall with slope 2",
+      "heading": "Discontinuous Galerkin and spectral collocation",
+      "blurb": "High order for conservation laws and smooth problems: modal discontinuous Galerkin with upwind and central fluxes, its CFL limit, a minmod limiter for Burgers shocks and SSP Runge-Kutta, and Chebyshev collocation with spectral convergence in 1D and 2D.",
+      "question": "How much accuracy can few unknowns buy?",
+      "tags": [
+        "discontinuous Galerkin",
+        "Legendre basis",
+        "numerical flux",
+        "SSP-RK3",
+        "Chebyshev collocation",
+        "spectral convergence"
+      ]
+    },
+    "31_fast_summation": {
+      "image": "ch31_fast_summation.png",
+      "alt": "Left: a level-3 quadtree with one box, its near neighbours and its 27-box interaction list. Right: the block structure of an H-matrix for the logarithmic kernel, small dense blocks along the diagonal and large low-rank blocks away from it",
+      "heading": "Fast summation: FMM and hierarchical matrices",
+      "blurb": "From N² to N: the fast multipole method with multipole and local expansions on a quadtree, adaptive cross approximation, and hierarchical matrices (HODLR and H-matrices with an admissibility condition) with their storage and matvec cost.",
+      "question": "Can N² interactions be summed in about N operations?",
+      "tags": [
+        "fast multipole",
+        "M2L",
+        "quadtree",
+        "ACA",
+        "HODLR",
+        "H-matrix",
+        "low rank"
+      ]
+    }
+  }
+}

@@ -1,0 +1,87 @@
+/* Motion layer of the Numerics Explorer design system, also copied at the end
+   of notebooks/numerics.css. Keep the block between the markers verbatim and
+   identical in both files (tests/test_chapters.py checks it). */
+/* ---- motion: begin (verbatim copy of the design export bundle.css) ---- */
+/* Numerics Explorer — motion layer. Pure CSS: no script needed in the chapters.
+   Content is never hidden by default: every hiding keyframe lives inside
+   prefers-reduced-motion: no-preference AND @supports (animation-timeline: view()). */
+
+@keyframes nx-rise  { from { opacity: 0; transform: translateY(16px); } }
+@keyframes nx-fade  { from { opacity: 0; } }
+@keyframes nx-pop   { from { opacity: 0; transform: scale(.55); } }
+@keyframes nx-wipe  { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes nx-draw  { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes nx-grow  { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+/* stagger index for up to 12 siblings */
+.nx-stagger > :nth-child(2)  { --nx-i: 1; }  .nx-stagger > :nth-child(3)  { --nx-i: 2; }
+.nx-stagger > :nth-child(4)  { --nx-i: 3; }  .nx-stagger > :nth-child(5)  { --nx-i: 4; }
+.nx-stagger > :nth-child(6)  { --nx-i: 5; }  .nx-stagger > :nth-child(7)  { --nx-i: 6; }
+.nx-stagger > :nth-child(8)  { --nx-i: 7; }  .nx-stagger > :nth-child(9)  { --nx-i: 8; }
+.nx-stagger > :nth-child(10) { --nx-i: 9; }  .nx-stagger > :nth-child(11) { --nx-i: 10; }
+.nx-stagger > :nth-child(12) { --nx-i: 11; }
+
+.nx-progress { height: 2px; background: var(--accent); transform-origin: 0 50%; }
+.nx-graph-path { stroke-dasharray: 1; }
+
+@media (prefers-reduced-motion: no-preference) {
+
+  /* ---- scroll-driven: chapters and landing ---------------------------------- */
+  @supports (animation-timeline: view()) {
+    /* a block rises into place over the first part of its entry */
+    .nx-reveal {
+      animation: nx-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 60%;
+    }
+    /* a callout ("What to notice") fades in a little later than the card above it */
+    .nx-reveal-fade {
+      animation: nx-fade linear both;
+      animation-timeline: view();
+      animation-range: entry 20% entry 90%;
+    }
+    /* a static figure is "plotted" left to right while it scrolls up the screen */
+    .nx-wipe {
+      animation: nx-wipe linear both;
+      animation-timeline: view();
+      animation-range: entry 10% cover 35%;
+    }
+    /* list items and card rows: each item a step later than the one before */
+    .nx-stagger > * {
+      animation: nx-rise linear both;
+      animation-timeline: view();
+      animation-range: entry calc(var(--nx-i, 0) * 8%) entry calc(50% + var(--nx-i, 0) * 8%);
+    }
+    /* reading progress: a 2px accent line that fills as the page scrolls */
+    .nx-progress {
+      animation: nx-grow linear both;
+      animation-timeline: scroll();
+    }
+    /* a diagram that builds step by step as it crosses the screen.
+       Container: .nx-graph. Each step: .nx-graph-step with --nx-k: 0, 1, 2 … */
+    .nx-graph { view-timeline-name: --nx-graph; }
+    .nx-graph-step {
+      animation: nx-pop linear both;
+      animation-timeline: --nx-graph;
+      animation-range: cover calc(18% + var(--nx-k, 0) * 4%) cover calc(22% + var(--nx-k, 0) * 4%);
+      transform-box: fill-box; transform-origin: center;
+    }
+    .nx-graph-step.nx-graph-path { animation-name: nx-draw; }
+  }
+
+  /* ---- time-based, on load: landing hero only -------------------------------- */
+  .nx-intro {
+    animation: nx-rise 640ms cubic-bezier(.2, .7, .2, 1) both;
+    animation-delay: calc(var(--nx-i, 0) * 90ms);
+  }
+  .nx-draw-in {
+    stroke-dasharray: 1;
+    animation: nx-draw 1400ms cubic-bezier(.4, 0, .2, 1) 500ms both;
+  }
+  .nx-pop-in {
+    animation: nx-pop 360ms cubic-bezier(.2, .7, .2, 1) both;
+    animation-delay: calc(1500ms + var(--nx-i, 0) * 70ms);
+    transform-box: fill-box; transform-origin: center;
+  }
+}
+/* ---- motion: end ---- */

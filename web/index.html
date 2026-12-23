@@ -1,0 +1,109 @@
+<!doctype html>
+<!-- Template of the landing page: scripts/build_landing.py fills in the double-brace
+     placeholders from chapters.json and numprog.chapters (see its docstring). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Numerics Simulator</title>
+<meta name="description" content="Interactive, tested from-scratch simulations: PDEs, finite elements, flow, particles and parallel machines, running in your browser.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<!-- apply a saved theme before first paint (app.js toggles it) -->
+<script>document.documentElement.classList.add("js");try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="motion.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#">
+      <span class="brand-mark">∂</span>
+      <span class="brand-name">Numerics Simulator</span>
+    </a>
+    <nav aria-label="Main">
+      {{nav}}
+    </nav>
+  </div>
+  <div class="nx-progress"></div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <div>
+        <h1><span class="line nx-intro" style="--nx-i:0">From an equation</span> <span class="line nx-intro" style="--nx-i:1">to a simulation,</span> <span class="line nx-intro" style="--nx-i:2">that runs <em>fast</em>.</span></h1>
+        <span class="eyebrow nx-intro" style="--nx-i:3"><span class="dot"></span>Runs in your browser · nothing to install</span>
+        <p class="lead nx-intro" style="--nx-i:4">
+          Interactive notebooks on simulating physical systems, from the heat
+          equation to flow, particles and parallel machines.
+        </p>
+        <div class="actions nx-intro" style="--nx-i:5">
+          <a class="btn primary" href="09_heat_equation/">Start with the heat equation</a>
+          <a class="btn" href="#parts">Browse chapters</a>
+        </div>
+        <p class="hint nx-intro" style="--nx-i:6">The first start takes a few seconds while Python loads in your browser.</p>
+      </div>
+
+{{hero}}
+    </div>
+  </section>
+
+  <div id="parts">
+{{chapters}}
+  </div>
+
+  <section id="how" class="course how" aria-label="How every chapter is built">
+    <div class="wrap">
+      <div class="steps">
+        <h3>What every chapter contains (the order varies)</h3>
+        <ol>
+          <li><strong>Problem</strong> What we compute, and why it is not trivial.</li>
+          <li><strong>Mechanism</strong> The idea, in a few formulas.</li>
+          <li><strong>Implementation</strong> Real source from the tested package.</li>
+          <li><strong>Experiments</strong> Interactive plots that test the claims.</li>
+          <li><strong>Takeaways</strong> Three things worth remembering.</li>
+          <li><strong>Connections</strong> Where the idea returns in other chapters, in some as far as machine learning.</li>
+          <li><strong>Practice</strong> Generated exercises, checked as you type, with hints and worked solutions.</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section class="after" aria-label="Where next and run locally">
+    <div class="wrap after-grid">
+      <div id="next-parts" class="next">
+        <h2>Where next?</h2>
+        <p>A follow-up project is in the works: uncertainty and learning, inverse problems and data-driven models. It will build on the chapters here.</p>
+        <p>New to floating point, linear solvers or ODEs? Start with Part 1 in Numerics Explorer.</p>
+{{further}}
+      </div>
+
+      <div id="local" class="local">
+        <h2>Prefer your own machine?</h2>
+        <p>A normal Python package with plain-text marimo notebooks. Clone it and open any chapter in edit mode to change the code itself.</p>
+        <div class="code" id="code"><button class="copy" type="button" data-copy>Copy</button><span class="c"># install, list the chapters, run the tests</span>
+<span class="p">$ </span>uv sync
+<span class="p">$ </span>uv run numprog list
+<span class="p">$ </span>uv run pytest
+<span class="c"># open a chapter by its number (editable)</span>
+<span class="p">$ </span>uv run numprog open 2.6</div>
+        <table class="ipynb">
+          <caption>Every chapter as Jupyter <code>.ipynb</code></caption>
+          <tbody>
+{{ipynb}}
+          </tbody>
+        </table>
+        <p class="ipynb-note">They are for reading and running the code and need the package and marimo: <code>pip install marimo <a href="ipynb/{{wheel}}" download>{{wheel}}</a></code>. Formulas in computed text and all sliders and buttons only render in marimo (<code>marimo edit</code>) or on this site.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+{{footer}}
+
+{{search}}
+<script src="app.js"></script>
+</body>
+</html>

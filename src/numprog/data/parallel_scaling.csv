@@ -1,0 +1,25 @@
+# cpu: Intel(R) Xeon(R) Processor @ 2.10GHz
+# pinned_cpu: none (all cores)
+# l1d_bytes: 49152
+# l1d_ways: 12
+# line_bytes: 64
+# l2_bytes: 2097152
+# l3_bytes: 272629760
+# governor: unknown
+# power_profile: unknown
+# blas: scipy-openblas 0.3.34.237.2
+# blas_threads: not used
+# numpy: 2.5.5
+# numba: 0.68.1
+# python: 3.13.18
+# date: 2026-12-01
+# commit: a98d91b
+# epp: unknown
+# threads_available: 4
+variant,n,block,repeats,median_s,min_s
+strong,2048,1,7,0.007628831333325555,0.007432750666661529
+strong,2048,2,7,0.002100316833330377,0.002056319500004141
+strong,2048,4,7,0.0019030105454527818,0.001886217818180698
+weak,1024,1,7,0.0009575259999995264,0.0009453280000002451
+weak,1448,2,7,0.0010065297272696873,0.0009724789999991531
+weak,2048,4,7,0.0011948374444475324,0.0011461621111139822

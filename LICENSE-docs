@@ -1,0 +1,21 @@
+Copyright (c) 2026 Luka Piljic
+
+The written content of this repository and its figures are licensed under the
+Creative Commons Attribution 4.0 International License (CC BY 4.0). That
+covers:
+
+- the prose in the Markdown cells of the notebooks (notebooks/),
+- the Markdown files (README.md and the files in docs/),
+- the texts of the website (web/, including the chapter cards in
+  web/chapters.json),
+- the figures in assets/ and the figures the notebooks draw.
+
+Full license text: https://creativecommons.org/licenses/by/4.0/legalcode
+
+Fonts and third-party notices (notebooks/part2/public/fonts,
+notebooks/part3/public/fonts, web/licenses) keep the licences stated next to
+them.
+
+Everything else is licensed under the MIT License (see LICENSE): all code,
+including the code in the notebooks, the docstrings, and the exercise
+generators in src/numprog/exercises with their texts.

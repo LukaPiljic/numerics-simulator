@@ -1,0 +1,46 @@
+# Builds the notebook website (marimo -> WASM) and deploys it to GitHub Pages.
+#
+# Runs after every push to main, or by hand. Needs Pages enabled once:
+# Settings -> Pages -> Source: GitHub Actions.
+#
+# scripts/build_site.sh builds the numprog wheel next to the notebooks (Pyodide
+# installs it via micropip at startup) and exports every notebook to site/.
+name: Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.0
+      - run: uv sync
+      - name: Build site
+        run: bash scripts/build_site.sh
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

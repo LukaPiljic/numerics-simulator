@@ -1,0 +1,30 @@
+# IDE
+.idea/
+.vscode/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+dist/
+build/
+*.egg-info/
+
+# Tool caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Notebooks: marimo .py files are the source of truth, no .ipynb in git
+*.ipynb
+.ipynb_checkpoints/
+__marimo__/
+
+# Website build output
+site/
+notebooks/*/public/*.whl
+
+# OS
+.DS_Store

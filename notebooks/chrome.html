@@ -1,0 +1,824 @@
+<!-- Page chrome for every notebook (App(html_head_file="../chrome.html")):
+     a back link to the chapter's card (on part2.html or part3.html, see
+     setupBack) and a labelled table of contents on the left, built from the rendered
+     h1/h2/h3. marimo injects this file into
+     <head> in run mode and in the html-wasm export. Colours and fonts come
+     from the --nx-* tokens of numerics.css (light on :root, dark on
+     .dark-theme, which marimo sets on <body> in dark mode: the
+     site's notebooks use marimo's "system" theme, overridden by the landing
+     page's saved toggle through ?theme= (first script below), see
+     scripts/build_site.sh). It replaces marimo's own floating outline (the dash strip
+     on the right). The open/closed state is kept in localStorage for wide
+     screens; on narrow screens the contents open as a drawer over the page. -->
+<style>
+  :root { --nx-toc-w: 272px; --nx-toc-wide: 1200px; }
+
+  /* marimo's own outline (dashes on the right edge) is replaced */
+  div.fixed.right-8[class*="top-[25vh]"] { display: none !important; }
+  /* the run-state hourglass sits top-left, where the back link goes */
+  div.fixed.top-4.left-4:has(> [data-testid="loading-indicator"]) {
+    top: auto; bottom: 16px; left: 16px;
+  }
+  /* headings reached from the contents stop below the fixed buttons */
+  #App .markdown h1, #App .markdown h2, #App .markdown h3 { scroll-margin-top: 72px; }
+
+  .nx-chrome {
+    position: fixed; top: 12px; left: 12px; z-index: 60;
+    display: flex; align-items: center; gap: 6px;
+    font-family: var(--nx-font-sans); font-size: 14px;
+  }
+  .nx-chrome-btn, .nx-back {
+    height: 36px; border-radius: var(--nx-radius-control);
+    border: 1px solid var(--nx-line);
+    background: color-mix(in srgb, var(--nx-bg) 88%, transparent);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    color: var(--nx-muted); cursor: pointer;
+    transition: color .15s ease, background-color .15s ease, border-color .15s ease;
+  }
+  .nx-chrome-btn { width: 36px; padding: 0; display: grid; place-items: center; }
+  .nx-back {
+    display: flex; align-items: center; gap: 8px; padding: 0 12px 0 5px;
+    text-decoration: none; font-weight: 500; white-space: nowrap;
+  }
+  .nx-back-mark {
+    width: 24px; height: 24px; border-radius: 6px; display: grid; place-items: center;
+    background: var(--nx-text); color: var(--nx-bg);
+    transition: transform .15s ease;
+  }
+  .nx-back-mark svg { width: 15px; height: 15px; }
+  .nx-back:hover .nx-back-mark { transform: translateX(-2px); }
+  .nx-chrome-btn:hover, .nx-back:hover { color: var(--nx-accent-text); border-color: var(--nx-accent); }
+  .nx-chrome-btn:focus-visible, .nx-back:focus-visible, .nx-toc a:focus-visible {
+    outline: 2px solid var(--nx-accent); outline-offset: 2px;
+  }
+  .nx-chrome-btn svg { width: 18px; height: 18px; }
+
+  .nx-toc {
+    position: fixed; top: 0; bottom: 0; left: 0; z-index: 55;
+    width: var(--nx-toc-w); max-width: 85vw; box-sizing: border-box;
+    padding: 64px 12px 24px; overflow-y: auto; overscroll-behavior: contain;
+    background: var(--nx-bg); border-right: 1px solid var(--nx-line);
+    font-family: var(--nx-font-sans);
+    transform: translateX(-100%); visibility: hidden;
+    transition: transform .22s ease, visibility 0s linear .22s;
+  }
+  body.nx-toc-open .nx-toc {
+    transform: none; visibility: visible;
+    transition: transform .22s ease, visibility 0s;
+  }
+  .nx-toc-label {
+    margin: 0 10px 4px; font-size: 11px; font-weight: 600;
+    letter-spacing: .08em; text-transform: uppercase; color: var(--nx-muted);
+  }
+  .nx-toc-title {
+    margin: 0 10px 14px; font-family: var(--nx-font-serif); font-weight: 600;
+    font-size: 17px; line-height: 1.3; color: var(--nx-text);
+  }
+  .nx-toc ol { list-style: none; margin: 0; padding: 0; }
+  .nx-toc a {
+    display: block; padding: 6px 10px; border-left: 2px solid transparent;
+    border-radius: 0 var(--nx-radius-control) var(--nx-radius-control) 0;
+    color: var(--nx-muted); text-decoration: none; font-size: 14px; line-height: 1.35;
+  }
+  .nx-toc li.nx-h3 a { padding-left: 24px; font-size: 13px; }
+  .nx-toc a:hover { color: var(--nx-text); background: var(--nx-surface-2); }
+  .nx-toc a[aria-current="true"] {
+    color: var(--nx-accent-text); background: var(--nx-accent-soft);
+    border-left-color: var(--nx-accent); font-weight: 500;
+  }
+  .nx-toc-scrim { display: none; }
+
+  /* wide screens: the contents push the page instead of covering it */
+  @media (min-width: 1200px) {
+    #App { transition: padding-left .22s ease; }
+    body.nx-toc-open #App { padding-left: var(--nx-toc-w); }
+  }
+  /* narrow screens: a drawer over the page, with a scrim behind it */
+  @media (max-width: 1199.98px) {
+    #App { padding-top: 40px; }
+    .nx-toc { box-shadow: var(--nx-shadow); }
+    body.nx-toc-open .nx-toc-scrim {
+      display: block; position: fixed; inset: 0; z-index: 54;
+      background: rgba(10, 10, 8, .35);
+    }
+  }
+  @media (max-width: 480px) {
+    .nx-back-text { font-size: 13px; }
+  }
+
+  /* previous / next chapter, after the last cell (within one part only) */
+  .nx-pager {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+    /* the cells pad their content by 15px; line up with it */
+    margin: 56px 15px 0; padding-top: 28px; border-top: 1px solid var(--nx-line);
+    font-family: var(--nx-font-sans);
+  }
+  .nx-pager a {
+    display: flex; flex-direction: column; gap: 4px; min-width: 0;
+    padding: 16px 20px; border-radius: var(--nx-radius);
+    border: 1px solid var(--nx-line); background: var(--nx-surface);
+    color: var(--nx-text); text-decoration: none;
+    transition: border-color .15s ease, transform .15s ease;
+  }
+  .nx-pager a:hover { border-color: var(--nx-accent); transform: translateY(-2px); }
+  .nx-pager a:focus-visible { outline: 2px solid var(--nx-accent); outline-offset: 2px; }
+  .nx-pager .nx-next { grid-column: 2; text-align: right; align-items: flex-end; }
+  .nx-pager .nx-bonus {
+    grid-column: 1 / -1;
+    background: color-mix(in srgb, var(--nx-accent-soft) 60%, var(--nx-surface));
+    border-style: dashed;
+  }
+  /* the last chapter of a part: the way on to the next part stands out */
+  .nx-pager .nx-next-part {
+    border-color: color-mix(in srgb, var(--nx-accent) 45%, var(--nx-line));
+    background: color-mix(in srgb, var(--nx-accent-soft) 70%, var(--nx-surface));
+  }
+  /* the chapters this one builds on and leads to (chapters-nav.json) */
+  .nx-links {
+    grid-column: 1 / -1; display: grid; gap: 10px;
+    padding: 14px 18px; border-radius: var(--nx-radius);
+    border: 1px dashed var(--nx-line); background: var(--nx-surface-2);
+  }
+  .nx-links-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+  .nx-links-label {
+    min-width: 6.2em; font-size: 11.5px; font-weight: 600; letter-spacing: .06em;
+    text-transform: uppercase; color: var(--nx-muted);
+  }
+  .nx-pager .nx-links a {
+    display: inline-block; padding: 3px 10px; border-radius: var(--nx-radius-control);
+    border: 1px solid var(--nx-line); background: var(--nx-surface);
+    font-size: 13px; color: var(--nx-text); transform: none;
+  }
+  .nx-pager .nx-links a:hover { border-color: var(--nx-accent); color: var(--nx-accent-text); transform: none; }
+  .nx-pager-dir { font-size: 13px; font-weight: 500; color: var(--nx-accent-text); }
+  .nx-pager-label { font-size: 13px; color: var(--nx-muted); }
+  .nx-pager-title {
+    font-family: var(--nx-font-serif); font-weight: 600; font-size: 18px; line-height: 1.3;
+    color: color-mix(in srgb, var(--nx-accent) 72%, var(--nx-text));
+  }
+  @media (max-width: 600px) {
+    .nx-pager { grid-template-columns: 1fr; }
+    .nx-pager .nx-next { grid-column: 1; }
+  }
+  /* marimo's own menu (download as HTML / PNG) is replaced by "Download as PDF" */
+  [data-testid="notebook-actions-dropdown"] { display: none !important; }
+  .nx-pdf {
+    position: fixed; top: 12px; right: 12px; z-index: 60;
+    display: flex; align-items: center; gap: 7px; height: 36px; padding: 0 12px 0 10px;
+    border-radius: var(--nx-radius-control); border: 1px solid var(--nx-line);
+    background: color-mix(in srgb, var(--nx-bg) 88%, transparent);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    font-family: var(--nx-font-sans); font-size: 14px; font-weight: 500;
+    color: var(--nx-muted); cursor: pointer;
+    transition: color .15s ease, border-color .15s ease;
+  }
+  .nx-pdf svg { width: 17px; height: 17px; }
+  .nx-pdf:hover { color: var(--nx-accent-text); border-color: var(--nx-accent); }
+  .nx-pdf:focus-visible { outline: 2px solid var(--nx-accent); outline-offset: 2px; }
+  @media (max-width: 480px) {
+    .nx-pdf:not([aria-busy="true"]) .nx-pdf-text { display: none; }
+    .nx-pdf:not([aria-busy="true"]) { padding: 0 9px; }
+  }
+
+  /* phone: rows of sliders and buttons wrap, so that no row makes the page
+     wider than the screen */
+  @media (max-width: 640px) {
+    #App .marimo-cell [style*="flex-flow: row"]:not(:has(marimo-mime-renderer)) { flex-wrap: wrap !important; }
+    #App .marimo-cell [style*="flex-flow: row"] > *, #App .nx-xbar > * { min-width: 0; max-width: 100%; }
+    #App .nx-xbar, #App .nx-readout { flex-wrap: wrap; }
+    #App .nx-readout, #App .nx-readout-value { white-space: normal; }
+    #App .mo-label { flex-wrap: wrap; max-width: 100%; }
+    #App marimo-button button, #App marimo-download a { white-space: nowrap; }
+    #App .mo-label label, #App .mo-label .markdown { white-space: normal; min-width: 0; max-width: 100%; }
+    /* a wide display formula scrolls on its own */
+    #App .markdown > marimo-tex { display: block; max-width: 100%; overflow: auto hidden; }
+  }
+
+  /* folding: every ## section can be collapsed (see the folding script) */
+  #App .marimo-cell.nx-folded, #App .nx-fold-hidden { display: none !important; }
+  #App .markdown h2[data-nx-key] { cursor: pointer; }
+  .nx-fold {
+    display: inline-grid; place-items: center; width: 1.35em; height: 1.35em;
+    margin: 0 .4em 0 0; padding: 0; vertical-align: .08em;
+    border: 1px solid var(--nx-line); border-radius: var(--nx-radius-control);
+    background: var(--nx-surface); color: var(--nx-muted); cursor: pointer;
+    transition: color .15s ease, border-color .15s ease;
+  }
+  .nx-fold:hover { color: var(--nx-accent-text); border-color: var(--nx-accent); }
+  .nx-fold:focus-visible { outline: 2px solid var(--nx-accent); outline-offset: 2px; }
+  .nx-fold svg { width: .8em; height: .8em; transform: rotate(90deg); transition: transform .15s ease; }
+  h2.nx-is-folded .nx-fold svg { transform: none; }
+  h2.nx-is-folded::after {
+    content: "collapsed"; margin-left: .6em; vertical-align: .2em;
+    font-family: var(--nx-font-sans); font-size: 12px; font-weight: 500;
+    letter-spacing: .04em; color: var(--nx-muted);
+  }
+  .nx-toc-folds { display: flex; gap: 6px; margin: -6px 10px 14px; }
+  .nx-toc-folds button {
+    padding: 3px 9px; font: inherit; font-size: 12px; color: var(--nx-muted);
+    border: 1px solid var(--nx-line); border-radius: var(--nx-radius-control);
+    background: var(--nx-surface); cursor: pointer;
+  }
+  .nx-toc-folds button:hover { color: var(--nx-accent-text); border-color: var(--nx-accent); }
+  .nx-toc li.nx-in-fold a { opacity: .55; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .nx-toc, body.nx-toc-open .nx-toc, #App, .nx-chrome-btn, .nx-back, .nx-back-mark, .nx-fold svg { transition: none !important; }
+  }
+  /* "Download as PDF" prints the page: an A4 document with even margins,
+     on white, without the app chrome. Every rule below only applies there. */
+  @page { size: A4; margin: 16mm 16mm 18mm; }
+  @media print {
+    .nx-chrome, .nx-toc, .nx-toc-scrim, .nx-pager, .nx-fold, .nx-pdf,
+    .nx-toc-folds, [data-testid="watermark"], #App .marimo-cell .shoulder-right,
+    #App .marimo-cell [data-testid="cell-status"] { display: none !important; }
+    html, body, #root, #App { background: white !important; }
+    /* a PDF is always light: the script below drops the dark classes while
+       printing; these light tokens are the fallback if they come back */
+    html body.dark-theme, html body.dark {
+      --nx-bg: #faf9f6 !important; --nx-surface: #ffffff !important;
+      --nx-surface-2: #f2f0eb !important; --nx-text: #17160f !important;
+      --nx-muted: #5d5b53 !important; --nx-line: #e5e2da !important;
+      --nx-accent: #2a78d6 !important; --nx-accent-soft: #e3eefb !important;
+      --nx-accent-text: #1f64b8 !important; --nx-gray: #8a8985 !important;
+      --nx-warn: #b7791f !important; --nx-warn-soft: #fbf1df !important;
+      --nx-danger: #c2410c !important; --nx-danger-soft: #fbe7dd !important;
+      --nx-success: #1b8a5a !important; --nx-success-soft: #e1f3ea !important;
+      --background: #ffffff !important; --foreground: #17160f !important;
+      color-scheme: light; color: #17160f !important;
+    }
+    #App .marimo-cell { background: transparent !important; }
+    /* even padding and no clipping: the page margins come from @page */
+    #App { padding: 0 !important; margin: 0 !important; overflow: visible !important;
+           height: auto !important; }
+    #App > div, #App .marimo-cell { max-width: none !important; }
+    /* one wide row must not stretch the page beyond the paper: the text
+       column is as wide as the page, and rows of sliders wrap */
+    .nx-readout { flex-wrap: wrap; white-space: normal !important; }
+    .nx-readout-value { font-size: 15px !important; }
+    #root div:has(#App), #App { min-width: 0 !important; max-width: 100% !important; }
+    #App div:has(> .marimo-cell), #App div:has(> div > .marimo-cell) {
+      display: block !important; width: 100% !important; max-width: 100% !important; min-width: 0 !important; }
+    #App .marimo-cell [style*="flex-flow: row"]:not(:has(marimo-mime-renderer)) { flex-wrap: wrap !important; }
+    /* text at 10.5 pt over the full width of the page */
+    html { font-size: 14px !important; }
+    :root, html body, html body.dark, html body.dark-theme { --nx-measure: none !important; }
+    .output-area .markdown > :is(.paragraph, p, ul, ol, blockquote) { line-height: 1.55 !important; }
+    /* a browser breaks pages inside blocks, but not inside flex columns */
+    #App .marimo-cell [style*="flex-flow: column"], #App .nx-xcard, #App .nx-xfig,
+    #App marimo-accordion { display: block !important; overflow: visible !important; }
+    #App .marimo-cell [style*="flex-flow: column"] > * + * { margin-top: .6rem; }
+    #App .marimo-cell [style*="flex-flow: column"] > marimo-ui-element { display: block; }
+    #App .nx-xfig > div { overflow: visible !important; }
+    /* nothing to click on paper: no buttons, and not the last cell of a
+       chapter (the check of typed answers and the folded solution) */
+    #App marimo-button, #App marimo-download, #App .marimo-cell:last-child { display: none !important; }
+    /* scroll-driven entrances (rise, wipe, fade) would print in their
+       start state: show everything as it is at rest */
+    #App *, #App *::before, #App *::after { animation: none !important;
+      transition: none !important; }
+    .nx-reveal, .nx-reveal-fade, .nx-wipe { opacity: 1 !important; transform: none !important;
+      clip-path: none !important; }
+    .nx-xcard, .output-area marimo-callout-output, .nx-notice { box-shadow: none !important; }
+    /* folded sections print in full */
+    #App .marimo-cell.nx-folded, #App .nx-fold-hidden { display: revert !important; }
+    h2.nx-is-folded::after { content: none; }
+    /* page breaks: never inside a figure, table, formula or control bar;
+       never right after a heading; no lone lines */
+    #App img, #App svg, #App canvas, #App table, #App pre, #App figure,
+    #App marimo-tex, #App marimo-mime-renderer, #App .nx-xfig, #App .nx-xbar { break-inside: avoid; }
+    /* notes may continue on the next page, each part with its own padding */
+    #App .nx-notice, #App .output-area marimo-callout-output { break-inside: auto;
+      -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+    #App .nx-notice-h { break-after: avoid; }
+    /* sliders stay with the figure of the next cell */
+    #App .marimo-cell:has(marimo-ui-element):not(:has(marimo-mime-renderer)) { break-after: avoid; }
+    #App h1, #App h2, #App h3, #App h4, #App .nx-xbar { break-after: avoid; break-inside: avoid; }
+    #App p, #App li { orphans: 3; widows: 3; }
+    /* a figure never wider than the page, at its own aspect ratio */
+    #App img, #App .nx-xfig svg { max-width: 100% !important; height: auto; }
+  }
+</style>
+<script>
+  // Same theme as the landing page: its toggle stores "light" or "dark" under
+  // localStorage "theme" (web/app.js). marimo reads ?theme=light|dark before
+  // its own "system" setting, so the choice is put into the URL before marimo
+  // starts (no reload). Without a stored choice both pages follow the system.
+  (function () {
+    try {
+      var saved = localStorage.getItem("theme");
+      var url = new URL(window.location.href);
+      if ((saved === "light" || saved === "dark") && !url.searchParams.has("theme")) {
+        url.searchParams.set("theme", saved);
+        history.replaceState(history.state, "", url.href);
+      }
+    } catch (e) {}
+  })();
+</script>
+<script>
+  (function () {
+    var KEY = "nx-toc";
+    var wide = window.matchMedia("(min-width: 1200px)");
+    var reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    var links = [];  // [{a, h}] in page order
+    var signature = "";
+    var btn, toc, list, title;
+
+    function stored() {
+      try { return localStorage.getItem(KEY); } catch (e) { return null; }
+    }
+    function remember(open) {
+      try { localStorage.setItem(KEY, open ? "open" : "closed"); } catch (e) {}
+    }
+    function setOpen(open, save) {
+      document.body.classList.toggle("nx-toc-open", open);
+      btn.setAttribute("aria-expanded", String(open));
+      btn.setAttribute("aria-label", open ? "Hide contents" : "Show contents");
+      btn.title = open ? "Hide contents" : "Show contents";
+      if (save && wide.matches) remember(open);
+    }
+    function isOpen() { return document.body.classList.contains("nx-toc-open"); }
+
+    function headings() {
+      return Array.prototype.slice.call(
+        document.querySelectorAll("#App .markdown h1, #App .markdown h2, #App .markdown h3")
+      );
+    }
+
+    // Heading text for the contents: marimo keeps inline math as ||(tex||)
+    // in the text, so it is turned into plain text (x^{20} -> x²⁰)
+    var SUP = { "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹", "-": "⁻" };
+    var SUB = { "0": "₀", "1": "₁", "2": "₂", "3": "₃", "4": "₄", "5": "₅", "6": "₆", "7": "₇", "8": "₈", "9": "₉" };
+    // commands that have a plain-text form; any other command is dropped
+    var TEX = {
+      alpha: "α", beta: "β", gamma: "γ", delta: "δ", varepsilon: "ε", epsilon: "ε",
+      kappa: "κ", lambda: "λ", mu: "μ", omega: "ω", pi: "π", rho: "ρ", sigma: "σ",
+      tau: "τ", theta: "θ", Delta: "Δ", Omega: "Ω", cdot: "·", times: "×",
+      approx: "≈", le: "≤", leq: "≤", ge: "≥", geq: "≥", to: "→", infty: "∞",
+      log: "log ", exp: "exp ", sin: "sin ", cos: "cos ", max: "max ", min: "min "
+    };
+    function texText(tex) {
+      return tex
+        .replace(/\^\{([0-9-]+)\}|\^([0-9])/g, function (m, a, b) {
+          return (a || b).split("").map(function (c) { return SUP[c]; }).join("");
+        })
+        .replace(/_\{([0-9]+)\}|_([0-9])/g, function (m, a, b) {
+          return (a || b).split("").map(function (c) { return SUB[c]; }).join("");
+        })
+        .replace(/\\([a-zA-Z]+)\s*/g, function (m, name) { return TEX[name] || ""; })
+        .replace(/[{}]/g, "").replace(/\s+([|)])/g, "$1");
+    }
+    function headingText(h) {
+      return h.textContent
+        .replace(/\|\|[(\[]\s*([\s\S]*?)\s*\|\|[)\]]/g, function (m, tex) { return texText(tex); })
+        .replace(/\s+/g, " ").trim();
+    }
+
+    // Rebuild the list only when the headings changed (cells re-render often)
+    function rebuild() {
+      var hs = headings();
+      var sig = hs.map(function (h) { return h.tagName + h.id + h.textContent; }).join("|");
+      if (sig === signature) {
+        // same headings, but the elements may have been replaced
+        var sub = hs.filter(function (h) { return h.tagName !== "H1"; });
+        links.forEach(function (l, i) { l.h = sub[i] || l.h; });
+        return;
+      }
+      signature = sig;
+      var h1 = hs.filter(function (h) { return h.tagName === "H1"; })[0];
+      title.textContent = h1 ? headingText(h1) : document.title;
+      list.textContent = "";
+      links = [];
+      hs.forEach(function (h) {
+        if (h.tagName === "H1") return;
+        var li = document.createElement("li");
+        li.className = h.tagName === "H3" ? "nx-h3" : "nx-h2";
+        var a = document.createElement("a");
+        a.href = h.id ? "#" + h.id : "#";
+        a.textContent = headingText(h);
+        li.appendChild(a);
+        list.appendChild(li);
+        links.push({ a: a, h: h });
+      });
+      highlight();
+    }
+
+    function highlight() {
+      if (!links.length) return;
+      var line = window.innerHeight * 0.3, current = null;
+      for (var i = 0; i < links.length; i++) {
+        if (!visible(links[i].h)) continue;  // removed, or inside a folded section
+        if (links[i].h.getBoundingClientRect().top <= line) current = links[i];
+        else break;
+      }
+      links.forEach(function (l) {
+        if (l === current) l.a.setAttribute("aria-current", "true");
+        else l.a.removeAttribute("aria-current");
+      });
+      if (current && isOpen()) {
+        var r = current.a.getBoundingClientRect(), t = toc.getBoundingClientRect();
+        if (r.top < t.top + 56 || r.bottom > t.bottom) {
+          current.a.scrollIntoView({ block: "nearest" });
+        }
+      }
+    }
+
+    // The back link returns to this chapter's card: the site is flat
+    // (site/<slug>/), the cards carry id="<slug>", setupPager points the link
+    // at the card's page (chapters-nav.json) and without it the landing page
+    // forwards the slug. Coming from one of the chapter lists (the landing
+    // page or a part's page), it goes back in history instead, to the same
+    // scroll spot.
+    function currentSlug() {
+      var parts = location.pathname.split("/").filter(Boolean);
+      var slug = parts[parts.length - 1] === "index.html" ? parts[parts.length - 2] : parts[parts.length - 1];
+      return slug && /^\d\d_/.test(slug) ? slug : null;
+    }
+    // A bonus notebook NN_bonus_<name> belongs to chapter NN_<name>
+    function chapterOf(slug) { return slug ? slug.replace(/^(\d\d)_bonus_/, "$1_") : null; }
+    function isBonus(slug) { return !!slug && /^\d\d_bonus_/.test(slug); }
+    function setupBack(a) {
+      var slug = currentSlug();
+      if (isBonus(slug)) {
+        // a bonus page leads back to its chapter
+        a.href = "../" + chapterOf(slug) + "/";
+        a.title = "Back to the chapter";
+        a.querySelector(".nx-back-text").textContent = "Back to the chapter";
+        return;
+      }
+      if (slug) a.href = "../#" + slug;
+      a.addEventListener("click", function (e) {
+        if (!document.referrer || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+        var from, home = new URL("../", location.href);
+        try { from = new URL(document.referrer); } catch (err) { return; }
+        var path = from.pathname.replace(/index\.html$/, "");
+        var list = path === home.pathname || /^part\d\.html$/.test(path.slice(home.pathname.length));
+        if (from.origin === location.origin && path.indexOf(home.pathname) === 0 && list && history.length > 1) {
+          e.preventDefault();
+          history.back();
+        }
+      });
+    }
+
+    // Previous / next chapter after the last cell, and the chapters this one
+    // builds on and leads to. The order and the links come from
+    // ../chapters-nav.json (written by scripts/build_landing.py from the
+    // registry and the imports); each part is its own sequence, and its last
+    // chapter leads on to the next part's page or the next project's website.
+    // Chapters of earlier projects (data.earlier) link to those projects.
+    // Without the file (marimo run, the editor) there is no pager.
+    var pager = null;
+    function connections(data, entry) {
+      var all = {};
+      Object.keys(data.parts).forEach(function (key) {
+        data.parts[key].chapters.forEach(function (c) { all[c.slug] = { c: c, part: key, href: "../" + c.slug + "/" }; });
+      });
+      Object.keys(data.earlier || {}).forEach(function (s) {
+        all[s] = { c: data.earlier[s], part: data.earlier[s].part, href: data.earlier[s].url };
+      });
+      var box = document.createElement("div");
+      box.className = "nx-links";
+      [["builds_on", "Builds on"], ["leads_to", "Leads to"]].forEach(function (row) {
+        var slugs = (entry[row[0]] || []).filter(function (s) { return all[s]; });
+        if (!slugs.length) return;
+        var line = document.createElement("div");
+        line.className = "nx-links-row";
+        var label = document.createElement("span");
+        label.className = "nx-links-label";
+        label.textContent = row[1];
+        line.appendChild(label);
+        slugs.forEach(function (s) {
+          var a = document.createElement("a");
+          a.href = all[s].href;
+          a.title = all[s].c.label + " · " + all[s].c.title + " (Part " + all[s].part + ")";
+          a.textContent = all[s].c.label.replace("Chapter ", "") + " · " + all[s].c.title;
+          line.appendChild(a);
+        });
+        box.appendChild(line);
+      });
+      return box.childNodes.length ? box : null;
+    }
+    // a page of this site ("part3.html") or another project's website
+    function siteHref(href) {
+      return /^https?:/.test(href) ? href : "../" + href.replace(/^\.\//, "");
+    }
+    function pagerLink(cls, dir, label, title, href) {
+      var a = document.createElement("a");
+      a.className = cls;
+      a.href = href;
+      [["nx-pager-dir", dir], ["nx-pager-label", label], ["nx-pager-title", title]].forEach(function (p) {
+        if (!p[1]) return;
+        var s = document.createElement("span");
+        s.className = p[0];
+        s.textContent = p[1];
+        a.appendChild(s);
+      });
+      return a;
+    }
+    function setupPager() {
+      var slug = currentSlug();
+      if (!slug || !window.fetch) return;
+      fetch("../chapters-nav.json").then(function (r) { return r.ok ? r.json() : null; }).then(function (data) {
+        if (!data) return;
+        var bonus = isBonus(slug), own = chapterOf(slug);
+        // the back link: straight to the card's page
+        var back = document.querySelector(".nx-back");
+        if (!bonus && back && data.pages && data.pages[slug]) back.href = "../" + data.pages[slug].replace(/^\.\//, "");
+        Object.keys(data.parts).forEach(function (key) {
+          var part = data.parts[key], list = part.chapters;
+          for (var i = 0; i < list.length; i++) {
+            if (list[i].slug !== own) continue;
+            var nav = document.createElement("nav");
+            nav.className = "nx-pager";
+            nav.setAttribute("aria-label", "Chapters");
+            if (bonus) {
+              // the bonus page: one way back, to its chapter
+              nav.appendChild(pagerLink("nx-prev", "← Back to the chapter", list[i].label, list[i].title, "../" + own + "/"));
+              pager = nav;
+              placePager();
+              continue;
+            }
+            // the chapter's bonus notebook (methods beyond the course core)
+            if (list[i].bonus) {
+              nav.appendChild(pagerLink("nx-bonus", "Bonus · beyond the course", "", list[i].bonus_title || "More methods for this chapter", "../" + list[i].bonus + "/"));
+            }
+            var prev = list[i - 1], next = list[i + 1];
+            if (prev) nav.appendChild(pagerLink("nx-prev", "← Previous", prev.label, prev.title, "../" + prev.slug + "/"));
+            if (next) nav.appendChild(pagerLink("nx-next", "Next →", next.label, next.title, "../" + next.slug + "/"));
+            else if (part.next) nav.appendChild(pagerLink("nx-next nx-next-part", "End of Part " + key + " · next part →", part.next.label, part.next.title, siteHref(part.next.href)));
+            else nav.appendChild(pagerLink("nx-next", "End of Part " + key, "", "Back to the chapters", "../" + part.home.replace(/^\.\//, "") + "#" + slug));
+            var links = connections(data, list[i]);
+            if (links) nav.appendChild(links);
+            pager = nav;
+            placePager();
+          }
+        });
+      }).catch(function () {});
+    }
+    // after the column of cells; marimo may re-render, so this runs again
+    function placePager() {
+      if (!pager) return;
+      var cell = document.querySelector("#App .marimo-cell");
+      var column = cell && cell.parentElement;
+      if (column && column.nextElementSibling !== pager) column.after(pager);
+    }
+
+    // Folding: a button before every h2 collapses its section, i.e. the rest
+    // of the heading's own cell and all following cells up to the next h2.
+    // The state is kept per page in localStorage and applied again whenever
+    // marimo re-renders a cell.
+    var FOLD_KEY = "nx-fold:" + location.pathname;
+    var folded = {};
+    try { folded = JSON.parse(localStorage.getItem(FOLD_KEY) || "{}") || {}; } catch (e) { folded = {}; }
+    var CHEVRON =
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" ' +
+      'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+    function saveFolds() {
+      try { localStorage.setItem(FOLD_KEY, JSON.stringify(folded)); } catch (e) {}
+    }
+    function foldKey(h) { return h.getAttribute("data-nx-key"); }
+    function setFold(h, on) {
+      if (on) folded[foldKey(h)] = true; else delete folded[foldKey(h)];
+      saveFolds();
+      applyFolds();
+    }
+    function ensureToggle(h) {
+      if (!h.hasAttribute("data-nx-key")) h.setAttribute("data-nx-key", headingText(h));
+      if (h.querySelector(".nx-fold")) return;
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "nx-fold";
+      b.innerHTML = CHEVRON;
+      h.insertBefore(b, h.firstChild);
+      h.addEventListener("click", function (e) {
+        if (e.target.closest("a")) return;
+        e.preventDefault();
+        setFold(h, !folded[foldKey(h)]);
+      });
+    }
+    function sectionHeads() {
+      return Array.prototype.slice.call(document.querySelectorAll("#App .markdown h2"));
+    }
+    // hide everything after h inside its cell: its later siblings, then the
+    // later siblings of each ancestor up to the cell
+    function hideAfter(h, cell) {
+      for (var el = h; el && el !== cell; el = el.parentElement) {
+        for (var s = el.nextElementSibling; s; s = s.nextElementSibling) s.classList.add("nx-fold-hidden");
+      }
+    }
+    function applyFolds() {
+      Array.prototype.forEach.call(document.querySelectorAll("#App .nx-fold-hidden"), function (el) {
+        el.classList.remove("nx-fold-hidden");
+      });
+      var current = null;
+      Array.prototype.forEach.call(document.querySelectorAll("#App .marimo-cell"), function (cell) {
+        var hs = cell.querySelectorAll(".markdown h2");
+        if (!hs.length) { cell.classList.toggle("nx-folded", !!current); return; }
+        cell.classList.remove("nx-folded");
+        Array.prototype.forEach.call(hs, function (h) {
+          ensureToggle(h);
+          var on = !!folded[foldKey(h)];
+          h.classList.toggle("nx-is-folded", on);
+          var b = h.querySelector(".nx-fold");
+          b.setAttribute("aria-expanded", String(!on));
+          b.setAttribute("aria-label", (on ? "Expand " : "Collapse ") + foldKey(h));
+          b.title = on ? "Expand this section" : "Collapse this section";
+        });
+        var last = hs[hs.length - 1];
+        current = folded[foldKey(last)] ? last : null;
+        if (current) hideAfter(current, cell);
+      });
+      links.forEach(function (l) {
+        l.a.parentElement.classList.toggle("nx-in-fold", l.h.tagName !== "H2" && !visible(l.h));
+      });
+    }
+    function visible(el) { return el.isConnected && el.getClientRects().length > 0; }
+    // the h2 whose section contains el (null before the first h2)
+    function sectionOf(el) {
+      var heads = sectionHeads(), owner = null;
+      heads.forEach(function (h) {
+        if (h === el || (h.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)) owner = h;
+      });
+      return owner;
+    }
+    function setAllFolds(on) {
+      sectionHeads().forEach(function (h) {
+        ensureToggle(h);
+        if (on) folded[foldKey(h)] = true; else delete folded[foldKey(h)];
+      });
+      saveFolds();
+      applyFolds();
+    }
+
+    function init() {
+      var bar = document.createElement("div");
+      bar.className = "nx-chrome";
+      bar.innerHTML =
+        '<button type="button" class="nx-chrome-btn" aria-controls="nx-toc">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" ' +
+        'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        '<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16"/>' +
+        '<path d="M5.5 8h1.5M5.5 11h1.5M5.5 14h1.5"/></svg></button>' +
+        '<a class="nx-back" href="../" title="Back to all chapters">' +
+        '<span class="nx-back-mark" aria-hidden="true">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" ' +
+        'stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>' +
+        '</span><span class="nx-back-text">All chapters</span></a>';
+      toc = document.createElement("nav");
+      toc.className = "nx-toc";
+      toc.id = "nx-toc";
+      toc.setAttribute("aria-label", "Contents");
+      toc.innerHTML = '<p class="nx-toc-label">Contents</p><p class="nx-toc-title"></p>' +
+        '<div class="nx-toc-folds"><button type="button" data-fold="all">Collapse all</button>' +
+        '<button type="button" data-fold="none">Expand all</button></div><ol></ol>';
+      toc.querySelector(".nx-toc-folds").addEventListener("click", function (e) {
+        var b = e.target.closest("button");
+        if (b) setAllFolds(b.getAttribute("data-fold") === "all");
+      });
+      var scrim = document.createElement("div");
+      scrim.className = "nx-toc-scrim";
+      document.body.appendChild(scrim);
+      document.body.appendChild(toc);
+      document.body.appendChild(bar);
+      // the whole chapter as a PDF: the browser's print dialog ("Save as
+      // PDF"); the print styles above drop the chrome and open every fold
+      var pdf = document.createElement("button");
+      pdf.type = "button";
+      pdf.className = "nx-pdf";
+      pdf.title = "Save this chapter as a PDF (print dialog: Save as PDF)";
+      pdf.innerHTML =
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" ' +
+        'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/>' +
+        '<path d="M14 3v5h5M12 11v6M9.5 14.5 12 17l2.5-2.5"/></svg>' +
+        '<span class="nx-pdf-text">Download as PDF</span>';
+      // while cells still compute, figures would be missing on paper: wait
+      // for them, then open the dialog (a second click cancels the wait)
+      var pdfText = pdf.querySelector(".nx-pdf-text");
+      var pdfTimer = null;
+      function computing() {
+        return !document.querySelector("#App .markdown h1") || !!document.querySelector(
+          '[data-testid="large-spinner"], [data-testid="loading-indicator"]');
+      }
+      function endWait() {
+        clearInterval(pdfTimer);
+        pdfTimer = null;
+        pdf.removeAttribute("aria-busy");
+        pdfText.textContent = "Download as PDF";
+      }
+      pdf.addEventListener("click", function () {
+        if (pdfTimer) { endWait(); return; }
+        if (!computing()) { window.print(); return; }
+        pdf.setAttribute("aria-busy", "true");
+        pdfText.textContent = "Waiting for the chapter to finish…";
+        var quiet = 0;
+        pdfTimer = setInterval(function () {
+          quiet = computing() ? 0 : quiet + 1;
+          if (quiet >= 4) { endWait(); window.print(); }
+        }, 250);
+      });
+      // a line must not start with the comma after a formula, or end with
+      // the bracket before it. A browser may always break beside the boxes a
+      // formula is made of, but never inside one: while printing, the sign
+      // moves into the last (or first) box
+      var moved = [];
+      function moveSigns(text, signs, box, atEnd) {
+        var font = getComputedStyle(text.parentElement);
+        var sign = document.createElement("span");
+        sign.className = "nx-sign";
+        sign.textContent = signs;
+        ["fontFamily", "fontSize", "fontWeight", "fontStyle", "color"].forEach(function (k) {
+          sign.style[k] = font[k];
+        });
+        box.insertBefore(sign, atEnd ? null : box.firstChild);
+        text.deleteData(atEnd ? 0 : text.length - signs.length, signs.length);
+        moved.push([text, atEnd, sign]);
+      }
+      function joinFormulas(root) {
+        root.querySelectorAll("*").forEach(function (e) {
+          if (e.shadowRoot) joinFormulas(e.shadowRoot);
+          if (e.tagName !== "MARIMO-TEX") return;
+          var boxes = (e.shadowRoot || e).querySelectorAll(".katex-html > .katex-base, .katex-html > .base");
+          if (!boxes.length) return;
+          var next = e.nextSibling, prev = e.previousSibling;
+          var after = next && next.nodeType === 3 && /^[,.;:)\]!?]+/.exec(next.data);
+          var before = prev && prev.nodeType === 3 && /[(\[]+$/.exec(prev.data);
+          if (after) moveSigns(next, after[0], boxes[boxes.length - 1], true);
+          if (before) moveSigns(prev, before[0], boxes[0], false);
+        });
+      }
+      function splitFormulas() {
+        // last change first: one text can lose a sign at both ends
+        moved.reverse().forEach(function (m) {
+          m[0].insertData(m[1] ? 0 : m[0].length, m[2].textContent);
+          m[2].remove();
+        });
+        moved = [];
+      }
+      // print in light colours whatever the theme: drop marimo's dark
+      // classes for the print and put them back afterwards
+      var darkClasses = [];
+      window.addEventListener("beforeprint", function () {
+        darkClasses = ["dark-theme", "dark"].filter(function (c) {
+          return document.body.classList.contains(c);
+        });
+        darkClasses.forEach(function (c) { document.body.classList.remove(c); });
+        splitFormulas();
+        joinFormulas(document);
+      });
+      window.addEventListener("afterprint", function () {
+        darkClasses.forEach(function (c) { document.body.classList.add(c); });
+        darkClasses = [];
+        splitFormulas();
+      });
+      document.body.appendChild(pdf);
+      btn = bar.querySelector("button");
+      setupBack(bar.querySelector(".nx-back"));
+      list = toc.querySelector("ol");
+      title = toc.querySelector(".nx-toc-title");
+
+      setOpen(wide.matches && stored() !== "closed", false);
+      btn.addEventListener("click", function () { setOpen(!isOpen(), true); });
+      scrim.addEventListener("click", function () { setOpen(false, false); });
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && isOpen() && !wide.matches) { setOpen(false, false); btn.focus(); }
+      });
+      wide.addEventListener("change", function () {
+        setOpen(wide.matches && stored() !== "closed", false);
+      });
+      list.addEventListener("click", function (e) {
+        var a = e.target.closest("a");
+        if (!a) return;
+        var l = links.filter(function (x) { return x.a === a; })[0];
+        if (!l) return;
+        e.preventDefault();
+        var h = (l.h.id && document.getElementById(l.h.id)) || l.h;
+        var owner = h.tagName === "H2" ? null : sectionOf(h);
+        if (owner && folded[foldKey(owner) || ""]) setFold(owner, false);
+        h.scrollIntoView({ behavior: reduced.matches ? "auto" : "smooth", block: "start" });
+        if (h.id) history.replaceState(null, "", "#" + h.id);
+        if (!wide.matches) setOpen(false, false);
+      });
+
+      // #App is the scrolling element; scroll events do not bubble, so capture
+      var ticking = false;
+      document.addEventListener("scroll", function () {
+        if (ticking) return;
+        ticking = true;
+        requestAnimationFrame(function () { ticking = false; highlight(); });
+      }, true);
+
+      var timer = null;
+      new MutationObserver(function () {
+        if (timer) return;
+        timer = setTimeout(function () { timer = null; rebuild(); applyFolds(); placePager(); }, 200);
+      }).observe(document.body, { childList: true, subtree: true });
+      rebuild();
+      applyFolds();
+      setupPager();
+    }
+
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+    else init();
+  })();
+</script>

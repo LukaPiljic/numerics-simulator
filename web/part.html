@@ -1,0 +1,52 @@
+<!doctype html>
+<!-- Template of the pages of the parts (part2.html, part3.html):
+     scripts/build_landing.py fills in the double-brace placeholders from
+     chapters.json, numprog.chapters and the imports of the code (see its
+     docstring). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Part {{part:number}} · {{part:name}} · Numerics Simulator</title>
+<meta name="description" content="Part {{part:number}} of Numerics Simulator, {{part:name}}: {{part:intro}}">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<!-- apply a saved theme before first paint (app.js toggles it) -->
+<script>document.documentElement.classList.add("js");try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="motion.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./">
+      <span class="brand-mark">∂</span>
+      <span class="brand-name">Numerics Simulator</span>
+    </a>
+    <nav aria-label="Main">
+      {{nav}}
+    </nav>
+  </div>
+  <div class="nx-progress"></div>
+</header>
+
+<main>
+  <section id="part{{part:number}}" class="page-head">
+    <div class="wrap">
+      <a class="back nx-intro" style="--nx-i:0" href="./#part{{part:number}}"><span aria-hidden="true">←</span> All chapters</a>
+      <h1 class="nx-intro" style="--nx-i:1">Part {{part:number}} · <em>{{part:name}}</em></h1>
+      <p class="lead nx-intro" style="--nx-i:2">{{part:intro}} Each chapter comes after the chapters it builds on; the chips under a card link to them and to the chapters that use it again.</p>
+      <p class="part-builds nx-intro" style="--nx-i:3"><span class="links-label">This part builds on</span>{{part:builds}}</p>
+{{part:cards}}
+{{part:pager}}
+    </div>
+  </section>
+</main>
+
+{{footer}}
+
+{{search}}
+<script src="app.js"></script>
+</body>
+</html>

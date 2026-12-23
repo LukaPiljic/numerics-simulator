@@ -1,0 +1,103 @@
+[project]
+name = "numprog"
+version = "0.1.0"
+description = "Interactive, tested from-scratch simulations: PDEs, finite elements, flow, particles and parallel machines."
+readme = "README.md"
+# code: MIT; notebook prose, Markdown, website texts and figures: CC BY 4.0
+# (see LICENSE-docs)
+license = "MIT AND CC-BY-4.0"
+license-files = ["LICENSE", "LICENSE-docs"]
+authors = [{ name = "Luka Piljic" }]
+requires-python = ">=3.12"
+dependencies = [
+    "numpy>=2.0",
+    "matplotlib>=3.9",
+]
+
+[project.scripts]
+numprog = "numprog.cli:main"
+
+[project.urls]
+Homepage = "https://lukapiljic.github.io/numerics-simulator/"
+Repository = "https://github.com/LukaPiljic/numerics-simulator"
+
+[project.optional-dependencies]
+# Notebooks are not needed to use the package itself.
+notebooks = ["marimo>=0.20"]
+
+[dependency-groups]
+bench = [
+    "numba>=0.68",
+]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.8",
+    "scipy>=1.14",  # reference implementation in tests/benchmarks only
+    "marimo>=0.20",
+    "nbformat>=5.11.1",
+    "pytest-xdist>=3.6",  # notebook tests in parallel: pytest -m notebooks -n auto
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/numprog"]
+
+# an explicit list: untracked files in a checkout never end up in the sdist
+[tool.hatch.build.targets.sdist]
+include = [
+    "/src/numprog/*.py",
+    "/src/numprog/data",
+    "/src/numprog/exercises",
+    "/src/numprog/part1",
+    "/src/numprog/part2",
+    "/src/numprog/part3",
+    "/tests/*.py",
+    "/tests/part1",
+    "/tests/part2",
+    "/tests/part3",
+    "/notebooks/*.css",
+    "/notebooks/*.html",
+    "/notebooks/part2/*.py",
+    "/notebooks/part2/public/fonts",
+    "/notebooks/part3/*.py",
+    "/notebooks/part3/public/fonts",
+    "/benchmarks",
+    "/scripts",
+    "/web",
+    "/assets",
+    "/README.md",
+    "/docs/COPIED.md",
+    "/docs/CONVENTIONS.md",
+    "/docs/DESIGN.md",
+    "/LICENSE",
+    "/LICENSE-docs",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra -m 'not notebooks'"
+markers = [
+    "notebooks: run every notebook as a script (slow, run with -m notebooks)",
+]
+
+[tool.ruff]
+line-length = 88
+target-version = "py312"
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes
+    "I",   # isort
+    "B",   # bugbear
+    "UP",  # pyupgrade
+    "NPY", # numpy-specific rules
+]
+
+[tool.ruff.lint.per-file-ignores]
+# marimo cells reference names defined in other cells
+"notebooks/**/*.py" = ["B018", "F841"]
